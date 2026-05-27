@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>07 Generator</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      text-align: center;
+      padding: 20px;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 30px 20px;
+      border-radius: 24px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+    }
+    h1 {
+      margin: 0 0 8px 0;
+      font-size: 1.8rem;
+    }
+    .number {
+      font-size: 2.6rem;
+      font-weight: bold;
+      letter-spacing: 10px;
+      background: rgba(255,255,255,0.12);
+      padding: 22px 15px;
+      border-radius: 16px;
+      margin: 25px 0;
+      user-select: all;
+      word-break: break-all;
+    }
+    .buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 25px;
+    }
+    button {
+      color: white;
+      border: none;
+      padding: 16px;
+      font-size: 1.2rem;
+      border-radius: 16px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+      touch-action: manipulation;
+    }
+    button:hover, button:active {
+      transform: scale(1.03);
+    }
+    .generate-btn { background: #ff6b6b; }
+    .copy-btn { background: #4ecdc4; }
+    .call-btn { background: #2ecc71; }
+
+    /* Rules Section */
+    .rules-section {
+      text-align: left;
+      margin: 25px 0;
+      background: rgba(0,0,0,0.3);
+      padding: 15px;
+      border-radius: 16px;
+    }
+    .rules-list {
+      max-height: 180px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+    .rule-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.1);
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+    }
+    .delete-rule {
+      background: #e74c3c;
+      color: white;
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .add-rule-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    select, input {
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      font-size: 1rem;
+      background: rgba(255,255,255,0.9);
+      color: #333;
+      flex: 1;
+    }
+    .add-btn {
+      background: #3498db;
+      padding: 0 20px;
+      font-size: 1.1rem;
+    }
+
+    .info {
+      font-size: 0.9rem;
+      opacity: 0.85;
+      margin-top: 10px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.85);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 50px;
+      font-size: 1rem;
+      display: none;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Custom 10-Digit Generator</h1>
+    <p>Starts flexible with your rules</p>
+    
+    <div class="number" id="result">07XXXXXXXX</div>
+    
+    <div class="buttons">
+      <button class="generate-btn" onclick="generateNumber()">Generate New Number</button>
+      <button class="copy-btn" onclick="copyNumber()">Copy to Clipboard</button>
+      <button class="call-btn" onclick="callNumber()">📞 Call This Number</button>
+    </div>
+
+    <!-- Rules Management -->
+    <div class="rules-section">
+      <strong>Active Rules</strong>
+      <div class="rules-list" id="rules-list">
+        <!-- Rules populated by JS -->
+      </div>
+      
+      <div class="add-rule-form">
+        <select id="position-select">
+          <option value="">Position (1-10)</option>
+          <!-- Populated by JS -->
+        </select>
+        <select id="digit-select">
+          <option value="">Digit</option>
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="8">8</option>
+          <option value="9">9</option>
+        </select>
+        <button class="add-btn" onclick="addRule()">Add Rule</button>
+      </div>
+    </div>
+
+    <div class="info">
+      Fixed positions will be respected. Others are random.
+    </div>
+  </div>
+
+  <div class="toast" id="toast">✅ Copied!</div>
+
+  <script>
+    let rules = [
+      { position: 1, digit: '0' },
+      { position: 2, digit: '7' }
+    ];
+
+    function renderRules() {
+      const list = document.getElementById('rules-list');
+      list.innerHTML = '';
+
+      rules.forEach((rule, index) => {
+        const div = document.createElement('div');
+        div.className = 'rule-item';
+        div.innerHTML = `
+          Position <strong>${rule.position}</strong> = <strong>${rule.digit}</strong>
+          <button class="delete-rule" onclick="deleteRule(${index})">×</button>
+        `;
+        list.appendChild(div);
+      });
+
+      // Populate position select (only available positions)
+      const posSelect = document.getElementById('position-select');
+      posSelect.innerHTML = '<option value="">Position (1-10)</option>';
+      for (let i = 1; i <= 10; i++) {
+        if (!rules.some(r => r.position === i)) {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = i;
+          posSelect.appendChild(opt);
+        }
+      }
+    }
+
+    function addRule() {
+      const pos = parseInt(document.getElementById('position-select').value);
+      const digit = document.getElementById('digit-select').value;
+      
+      if (!pos || !digit) {
+        alert("Please select both position and digit");
+        return;
+      }
+      
+      if (rules.some(r => r.position === pos)) {
+        alert("Position already has a rule");
+        return;
+      }
+      
+      rules.push({ position: pos, digit: digit });
+      renderRules();
+      generateNumber(); // Regenerate with new rule
+    }
+
+    function deleteRule(index) {
+      rules.splice(index, 1);
+      renderRules();
+      generateNumber(); // Regenerate
+    }
+
+    function generateNumber() {
+      let digits = new Array(10).fill(null);
+      
+      // Apply rules
+      rules.forEach(rule => {
+        digits[rule.position - 1] = rule.digit;
+      });
+      
+      // Fill random digits
+      for (let i = 0; i < 10; i++) {
+        if (digits[i] === null) {
+          digits[i] = Math.floor(Math.random() * 10).toString();
+        }
+      }
+      
+      const fullNumber = digits.join('');
+      document.getElementById('result').textContent = fullNumber;
+    }
+
+    function copyNumber() {
+      const number = document.getElementById('result').textContent;
+      if (number.length !== 10) return;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(number).then(() => showToast());
+      } else {
+        fallbackCopy(number);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast();
+      } catch (err) {
+        alert('Copy failed. Number: ' + text);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function callNumber() {
+      const number = document.getElementById('result').textContent;
+      if (number.length === 10) {
+        window.location.href = 'tel:' + number;
+      }
+    }
+
+    function showToast() {
+      const toast = document.getElementById('toast');
+      toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 2000);
+    }
+
+    // Initialize
+    window.onload = () => {
+      renderRules();
+      generateNumber();
+    };
+  </script>
+</body>
+</html>
